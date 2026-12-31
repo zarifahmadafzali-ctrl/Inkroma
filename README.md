@@ -1,0 +1,2 @@
+# Inkroma
+Animation generator 
