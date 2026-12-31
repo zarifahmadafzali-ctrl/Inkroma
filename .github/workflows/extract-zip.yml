@@ -1,0 +1,59 @@
+
+name: Extract ZIP Archive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/extract-zip.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP Files
+        run: |
+          set -e
+
+          ZIP_COUNT=$(find . -maxdepth 1 -type f -iname "*.zip" | wc -l)
+
+          if [ "$ZIP_COUNT" -eq 0 ]; then
+            echo "No ZIP file found in repository root."
+            exit 1
+          fi
+
+          if [ "$ZIP_COUNT" -gt 1 ]; then
+            echo "Multiple ZIP files found. Please keep only one ZIP in the root."
+            exit 1
+          fi
+
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
+
+          echo "Extracting: $ZIP_FILE"
+
+          unzip -o "$ZIP_FILE" -d .
+
+          echo "Extraction completed."
+
+      - name: Commit Extracted Files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Extract Inkorama ZIP archive"
+            git push
+          fi
+          
